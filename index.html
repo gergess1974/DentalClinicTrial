@@ -307,10 +307,10 @@ body.locked .app-head,body.locked .nav,body.locked .wrap.screen,body.locked .fab
 /* ترحيل لمرة واحدة: حذف كاش النسخة القديمة المشتركة على هذا النطاق ثم إعادة التحميل مرة واحدة */
 (function(){
   if(!('caches' in window)) return;
-  var FLAG='dc_cache_migrated_v1';
+  var FLAG='dentaltrial_cache_migrated_v1';
   try{ if(localStorage.getItem(FLAG)) return; }catch(e){ return; }
   caches.keys().then(function(ks){
-    var old=ks.filter(function(k){ return k.indexOf('khaled-clinic-')===0; });
+    var old=ks.filter(function(k){ return k.indexOf('dentaltrial-')===0; });
     if(!old.length){ try{localStorage.setItem(FLAG,'1');}catch(e){} return null; }
     return Promise.all(old.map(function(k){ return caches.delete(k); })).then(function(){
       try{localStorage.setItem(FLAG,'1');}catch(e){}
@@ -379,6 +379,10 @@ body.locked .app-head,body.locked .nav,body.locked .wrap.screen,body.locked .fab
 
 <!--
   ================================================================
+  نسخة تجريبية معزولة: تُنشر في مستودع مستقل (DentalClinicTrial)،
+  ومفاتيح تخزينها كلها مبدوءة بـ dentaltrial_ وكاشها باسم dentaltrial-v1،
+  فلا تشارك التطبيق الأصلي على نفس النطاق أي مفتاح ولا أي كاش.
+  ================================================================
   نسخة د. خالد نبيل — هدية، بلا سطر ترخيص.
   اسم الطبيب واسم العيادة صارا يُكتبان من داخل التطبيق: تبويب «بياناتي» ← «اسم الطبيب واسم العيادة»،
   ويُحفظان على الجهاز في مفتاح مستقل (khaled_clinic_ident) لا يمسّ بيانات المرضى.
@@ -415,11 +419,18 @@ var BRAND={
    72 = 3 أيام (النسخة النهائية) · 2 = ساعتان (نسخة تجربة قصيرة)
    ================================================================ */
 var TRIAL_HOURS=2;
-var KEY='dental_clinic_v1';
-var LBKEY='dental_clinic_lastbackup';
-var LOCKKEY='dental_clinic_lock';
-var PREKEY='dental_clinic_prerestore';
-var SETKEY='dental_clinic_ident';   /* إعدادات اسم الطبيب واسم العيادة — مفتاح مستقل تمامًا عن بيانات المرضى */
+/* ================================================================
+   مساحة أسماء مستقلة لهذه النسخة: كل مفاتيح التخزين تبدأ بها،
+   فلا تشارك التطبيق الأصلي ولا أي تطبيق آخر على نفس النطاق أي مفتاح.
+   لا تُغيَّر بعد أن يبدأ الطبيب باستخدام النسخة، وإلا اختفت بياناته عن التطبيق.
+   ================================================================ */
+var NS='dentaltrial_';
+var CACHE_NS='dentaltrial-';   /* نفس المساحة لاسم الكاش وبادئته في sw.js */
+var KEY=NS+'dental_clinic_v1';
+var LBKEY=NS+'dental_clinic_lastbackup';
+var LOCKKEY=NS+'dental_clinic_lock';
+var PREKEY=NS+'dental_clinic_prerestore';
+var SETKEY=NS+'dental_clinic_ident';   /* إعدادات اسم الطبيب واسم العيادة — مفتاح مستقل تمامًا عن بيانات المرضى */
 var APPVER='3.2';
 var TOOTH='<svg viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M50 12c-13.8 0-25 7.6-25 20.5 0 6.6 2.7 11.9 4.9 17.2 2.4 5.7 3.4 11.6 4.3 17.9.7 4.8 1.6 12.4 5.4 12.4 4.4 0 3.1-13.5 10.4-13.5s6 13.5 10.4 13.5c3.8 0 4.7-7.6 5.4-12.4.9-6.3 1.9-12.2 4.3-17.9C74.3 44.4 77 39.1 77 32.5 77 19.6 63.8 12 50 12z"/></svg>';
 var MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -500,7 +511,7 @@ function licClean(s){return String(s==null?'':s).toUpperCase().replace(/[^0-9A-Z
    لا يمسّ بيانات المرضى (KEY) ولا الأسماء (SETKEY) ولا القفل (LOCKKEY).
    لا يُحذف ولا يُستبدل أي مريض أو زيارة أو دفعة عند انتهاء التجربة ولا عند التفعيل.
    الكود مشتق من اسم العيادة: كود عيادة لا يصلح لعيادة أخرى. */
-var LICKEY='dental_clinic_license';
+var LICKEY=NS+'dental_clinic_license';
 var TRIAL_MS=TRIAL_HOURS*3600000;   /* مشتقة من TRIAL_HOURS أعلاه — لا تُعدّل هنا */
 LIC_SALT='GM|dental-clinic|license|2026|v1';
 LIC_ALPH='23456789ABCDEFGHJKMNPQRSTVWXYZ';

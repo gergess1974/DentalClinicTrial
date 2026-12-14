@@ -1,11 +1,12 @@
-/* خدمة العمل دون إنترنت — عيادة الأسنان */
-/* الإصدار 6: يضيف نظام النسخة التجريبية وكود التفعيل (شريط العد أعلى التطبيق، وشاشة التفعيل بعد السبعة أيام).
-   كان الإصدار 5: يحدّث نفسه من الشبكة أولاً، ويحذف كاش النسخة القديمة المشتركة. وكان الإصدار 4: صار اسم الطبيب واسم العيادة يُكتبان من داخل التطبيق.
-   رقم كاش جديد حتى تصل التحديثات إلى الهواتف المثبّتة.
-   هذا الملف يمسح كاش هذا التطبيق فقط (المبدوء بـ dental-clinic-)
-   ولا يمسّ كاش أي تطبيق آخر على نفس النطاق. */
-var CACHE = 'dental-clinic-v3';
-var PREFIX = 'dental-clinic-';
+/* خدمة العمل دون إنترنت — عيادة الأسنان — النسخة التجريبية المعزولة */
+/* الإصدار 1: كاش باسم dentaltrial-v1 وبادئة dentaltrial- فقط.
+   هذا الملف لا يمسّ كاش التطبيق الأصلي (dental-clinic-) ولا كاش أي تطبيق آخر على نفس النطاق:
+   عند التنشيط يحذف الكاشات المبدوءة بـ dentaltrial- وحدها، ولا يمسّ غيرها.
+   يحدّث نفسه من الشبكة أولاً، فإذا غاب الإنترنت عمل من الكاش.
+   تحديث index.html وحده لا يحتاج تغيير هذا الملف، لأن التنقل يُجلب من الشبكة أولاً.
+   رقم الكاش الجديد هنا فقط إذا تغيّر هو أو بادئته. */
+var CACHE = 'dentaltrial-v1';
+var PREFIX = 'dentaltrial-';
 var ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function (e) {
@@ -24,9 +25,8 @@ self.addEventListener('activate', function (e) {
   e.waitUntil(
     caches.keys().then(function (keys) {
       return Promise.all(keys.map(function (k) {
+        /* كاشات هذه النسخة وحدها */
         if (k.indexOf(PREFIX) === 0 && k !== CACHE) return caches.delete(k);
-        /* نسخة قديمة من هذا التطبيق كانت تُخزَّن باسم khaled-clinic- قبل فصل النسخ: تُحذف مرة واحدة */
-        if (k.indexOf('khaled-clinic-') === 0) return caches.delete(k);
         return null;
       }));
     }).then(function () { return self.clients.claim(); })
