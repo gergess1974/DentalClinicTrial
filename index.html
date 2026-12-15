@@ -213,6 +213,7 @@ body.trial-lock .nav,body.trial-lock .fab{display:none}
 .tlnote{margin-top:9px;font-size:12.5px;color:var(--muted);line-height:1.6}
 .tl form{text-align:right}
 .tl input#acCode{font-variant-numeric:tabular-nums;text-transform:uppercase}
+.tlname{font-size:16px;font-weight:700;color:var(--ink);background:#f7fafa;border:1px solid var(--line);border-radius:11px;padding:11px 12px;text-align:right;word-break:break-word}
 .tlerr{color:var(--danger);font-size:12.5px;font-weight:700;min-height:19px;margin:0 0 8px;line-height:1.55}
 .tlerr.shake{animation:shake .32s}
 /* ===== pin lock ===== */
@@ -303,25 +304,7 @@ body.locked .app-head,body.locked .nav,body.locked .wrap.screen,body.locked .fab
 }
 </style>
 </head>
-<script>
-/* ترحيل لمرة واحدة: حذف كاش النسخة القديمة المشتركة على هذا النطاق ثم إعادة التحميل مرة واحدة */
-(function(){
-  if(!('caches' in window)) return;
-  var FLAG='dentaltrial_cache_migrated_v1';
-  try{ if(localStorage.getItem(FLAG)) return; }catch(e){ return; }
-  caches.keys().then(function(ks){
-    var old=ks.filter(function(k){ return k.indexOf('dentaltrial-')===0; });
-    if(!old.length){ try{localStorage.setItem(FLAG,'1');}catch(e){} return null; }
-    return Promise.all(old.map(function(k){ return caches.delete(k); })).then(function(){
-      try{localStorage.setItem(FLAG,'1');}catch(e){}
-      if(navigator.serviceWorker && navigator.serviceWorker.getRegistrations){
-        navigator.serviceWorker.getRegistrations().then(function(rs){ rs.forEach(function(r){ try{r.update();}catch(e){} }); });
-      }
-      setTimeout(function(){ location.reload(); }, 400);
-    });
-  }).catch(function(){});
-})();
-</script>
+<!-- لا يوجد سكربت ترحيل كاش في هذه النسخة: كاشها dentaltrial- وليس لها كاشات قديمة على هذا النطاق. -->
 <body>
 <header class="app-head">
   <div class="wrap">
@@ -418,7 +401,7 @@ var BRAND={
    مدة النسخة التجريبية — هذا هو السطر الوحيد الذي تُغيَّر فيه المدة
    72 = 3 أيام (النسخة النهائية) · 2 = ساعتان (نسخة تجربة قصيرة)
    ================================================================ */
-var TRIAL_HOURS=2;
+var TRIAL_HOURS=72;
 /* ================================================================
    مساحة أسماء مستقلة لهذه النسخة: كل مفاتيح التخزين تبدأ بها،
    فلا تشارك التطبيق الأصلي ولا أي تطبيق آخر على نفس النطاق أي مفتاح.
@@ -576,9 +559,15 @@ function paintTrialBar(st){
   tx.textContent='نسخة تجريبية — يتبقى '+remLabel(st.msLeft);
   bar.hidden=false;
 }
+/* اسم العيادة المعتمد للكود: ما كُتب في الإعدادات، وإلا الاسم المدمج في النسخة */
+function licName(){
+  var c=String(ident.clinic||'').trim();
+  if(c)return c;
+  return String(BRAND.clinic||'').trim();
+}
 /* شاشة التفعيل: تُعرض مكان شاشة العمل بعد انتهاء التجربة، أو عند طلب التفعيل مبكرًا */
 function viewActivate(expired,lenLabel){
-  var c=String(ident.clinic||'').trim();
+  var saved=licName();
   var h='<div class="card tl">';
   h+='<div class="tlmark">'+TOOTH+'</div>';
   h+='<h2 class="tlt">'+(expired?'انتهت مدة التجربة':'تفعيل النسخة')+'</h2>';
@@ -587,9 +576,14 @@ function viewActivate(expired,lenLabel){
       :'التطبيق يعمل الآن كنسخة تجريبية. يمكنك إدخال كود التفعيل في أي وقت، قبل انتهاء المدة أو بعدها.')+'</div>';
   h+='<div class="tlnote">للاستمرار أدخل كود التفعيل الخاص بعيادتك. الكود محسوب على اسم العيادة، فلا يصلح لعيادة أخرى.</div>';
   h+='<form data-form="activate" style="margin-top:14px">';
-  h+='<div class="field"><label for="acClinic">اسم العيادة</label>'+
-     '<input id="acClinic" name="clinic" type="text" maxlength="60" value="'+esc(c)+'" placeholder="اكتب اسم العيادة" autocomplete="off" autocapitalize="words" enterkeyhint="next"></div>';
-  h+='<div class="tiny muted" style="margin:-3px 0 11px">اكتب الاسم نفسه الذي أُعطيت الكود عليه. لا فرق بين «ة» و«ه»، ولا بين «أ» و«ا»، ولا بين المسافات أو حالة الحروف.</div>';
+  if(saved){
+    h+='<div class="field"><label>اسم العيادة</label><div class="tlname">'+esc(saved)+'</div></div>';
+    h+='<div class="tiny muted" style="margin:-4px 0 11px">هذا هو الاسم المحفوظ في إعدادات التطبيق، والكود محسوب عليه. لا حاجة لكتابته.</div>';
+  }else{
+    h+='<div class="field"><label for="acClinic">اسم العيادة</label>'+
+       '<input id="acClinic" name="clinic" type="text" maxlength="60" value="" placeholder="اكتب اسم العيادة" autocomplete="off" autocapitalize="words" enterkeyhint="next"></div>';
+    h+='<div class="tiny muted" style="margin:-4px 0 11px">لم يُضبط اسم العيادة في التطبيق بعد. اكتبه مرة واحدة كما أُعطي لك الكود بالضبط: كاملًا لا مختصرًا، مثل «عيادة دكتورة رشا صبحي» لا «د رشا صبحي». ويُحفظ بعد التفعيل فلا يُطلب مرة أخرى.</div>';
+  }
   h+='<div class="field"><label for="acCode">كود التفعيل</label>'+
      '<input id="acCode" name="code" type="text" dir="ltr" maxlength="24" value="" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" style="text-align:center;letter-spacing:1.5px;font-weight:700"></div>';
   h+='<div class="tlerr" id="tlErr"></div>';
@@ -1143,7 +1137,7 @@ function viewLockCard(){
 function viewIdentity(){
   var d=String(ident.doctor||'').trim(), c=String(ident.clinic||'').trim();
   return '<div class="card"><h2>اسم الطبيب واسم العيادة</h2>'+
-    '<div class="muted small">يظهر الاسمان أعلى التطبيق وفي التقارير المطبوعة والإيصالات وفي اسم ملف النسخة الاحتياطية. الحقل الفارغ يعني بقاء الاسم الافتراضي، ولا يمسّ الحفظ أي بيانات مرضى.</div>'+
+    '<div class="muted small">يظهر الاسمان أعلى التطبيق وفي التقارير المطبوعة والإيصالات وفي اسم ملف النسخة الاحتياطية. واسم العيادة هو نفسه الذي يُحسب عليه كود التفعيل، فاكتبه كما هو عند طلب الكود. الحقل الفارغ يعني بقاء الاسم الافتراضي، ولا يمسّ الحفظ أي بيانات مرضى.</div>'+
     '<form data-form="ident" style="margin-top:12px">'+
     '<div class="field"><label for="idDoctor">اسم الطبيب</label>'+
     '<input id="idDoctor" name="doctor" type="text" maxlength="60" value="'+esc(d)+'" placeholder="'+esc(BRAND.name)+'" autocomplete="off" autocapitalize="words" enterkeyhint="next"></div>'+
@@ -1447,7 +1441,9 @@ document.addEventListener('submit',function(e){
   if(kind==='activate'){
     e.preventDefault();
     var elErr=document.getElementById('tlErr');
-    var cName=String(f.elements['clinic'].value||'').trim().slice(0,60);
+    var savedName=licName();
+    var typedName=f.elements['clinic']?String(f.elements['clinic'].value||'').trim().slice(0,60):'';
+    var cName=savedName||typedName;
     var codeIn=String(f.elements['code'].value||'');
     function actErr(msg){
       if(elErr){elErr.textContent=msg;elErr.classList.remove('shake');void elErr.offsetWidth;elErr.classList.add('shake');}
@@ -1456,7 +1452,7 @@ document.addEventListener('submit',function(e){
     if(!licClean(codeIn)){actErr('اكتب كود التفعيل.');return;}
     var want=licCode(cName);
     if(licClean(codeIn)!==licClean(want)){
-      actErr('الكود غير صحيح. تأكد من اسم العيادة ومن كتابة الكود كما هو، ثم حاول مرة أخرى.');
+      actErr('الكود لا يطابق اسم العيادة: «'+cName+'». تأكد أن الكود هو نفسه المرسل لك لهذه العيادة'+(savedName?'':'، وأن اسم العيادة مكتوب كاملًا كما أُعطي لك الكود')+'.');
       return;
     }
     /* الكود صحيح: يُحفظ اسم العيادة (إن لم يكن محفوظًا) وتُحفظ حالة التفعيل في مفتاحها المستقل */
