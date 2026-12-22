@@ -1768,6 +1768,20 @@ ident=readIdent();
 pin.cfg=readLock();
 document.getElementById('brandMark').innerHTML=TOOTH;
 document.getElementById('pinMark').innerHTML=TOOTH;
+/* ===== مفتاح إعادة التجربة =====
+   رابط سرّي يفتحه جرجس عند الحاجة فيبدأ العدّ من جديد.
+   لا يمسّ اسم العيادة ولا كود التفعيل ولا بيانات المرضى. */
+var RESET_SECRET='GM-RT-7Q4X';
+(function(){
+  try{
+    var h=String(location.hash||'').replace(/^#/,'');
+    var m=h.match(/^(?:r|reset)=([A-Za-z0-9\-]+)/i);
+    if(m && m[1].toUpperCase()===RESET_SECRET){
+      var L=licRead(); L.start=Date.now(); L.seen=Date.now(); licWrite(L);
+      try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+    }
+  }catch(e){}
+})();
 applyBrand();
 window.addEventListener('hashchange',render);
 if(pin.cfg.on)lockNow();
